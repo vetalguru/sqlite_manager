@@ -13,6 +13,10 @@ opt-in builds from source and are not part of the published packages.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
+Released as `lib-v0.2.0` and `cli-v0.2.0`.
+
 ### Added
 
 - **Library** — `Statement::PrepareNext()` walks a batch one statement at a
@@ -86,5 +90,6 @@ First release of the library (`lib-v0.1.0`) and the CLI (`cli-v0.1.0`).
   clang-tidy lint pipeline with a matching `lint` target, and a `.clang-format`
   config applied across the codebase.
 
-[Unreleased]: https://github.com/vetalguru/sqlite_manager/compare/lib-v0.1.0...master
+[Unreleased]: https://github.com/vetalguru/sqlite_manager/compare/lib-v0.2.0...master
+[0.2.0]: https://github.com/vetalguru/sqlite_manager/compare/lib-v0.1.0...lib-v0.2.0
 [0.1.0]: https://github.com/vetalguru/sqlite_manager/releases/tag/lib-v0.1.0

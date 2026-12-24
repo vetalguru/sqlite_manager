@@ -16,7 +16,7 @@ target_include_directories(sqlite_manager_cli_lib PUBLIC
 # "cli-v*" tag (source, docs, and the statically linked library all
 # affect the shipped package).
 set(SQLITE_MANAGER_CLI_MAJOR 0)
-set(SQLITE_MANAGER_CLI_MINOR 1)
+set(SQLITE_MANAGER_CLI_MINOR 2)
 sqlite_manager_git_version(
     OUT SQLITE_MANAGER_CLI
     MAJOR ${SQLITE_MANAGER_CLI_MAJOR}
