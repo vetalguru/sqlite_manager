@@ -30,7 +30,6 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -39,6 +38,7 @@
 #include <vector>
 
 #include "cli_application.h"
+#include "scoped_temp_dir.h"
 #include "sqlite_manager/connection.h"
 
 namespace sqlite_manager_cli {
@@ -122,15 +122,6 @@ private:
     std::vector<char*> pointers_;
 };
 
-// A filesystem-safe stem for a per-case temp database.
-std::string SafeStem(const std::string& path) {
-    std::string s = fs::path(path).filename().string();
-    for (char& ch : s) {
-        if (std::isalnum(static_cast<unsigned char>(ch)) == 0) ch = '_';
-    }
-    return s;
-}
-
 // Replaces every occurrence of `from` in `s` with `to`.
 std::string ReplaceAll(std::string s, const std::string& from,
                        const std::string& to) {
@@ -155,10 +146,10 @@ void RunGolden(const std::string& path) {
         << "setup requires db: file or file-ro";
 
     // Resolve the database target and seed it if requested.
+    const sqlite_manager_test::ScopedTempDir dir;
     std::string db_path;
     if (is_file) {
-        db_path = ::testing::TempDir() + "golden_" + SafeStem(path) + ".sqlite";
-        std::remove(db_path.c_str());
+        db_path = dir.File("golden.sqlite");
         if (c.has("setup")) {
             sqlite_manager::Connection seed;
             ASSERT_TRUE(seed.Open(db_path).ok()) << "cannot create " << db_path;
@@ -177,8 +168,7 @@ void RunGolden(const std::string& path) {
     // Optional auxiliary file; "{FILE}" in args/sql/stdin resolves to it.
     std::string aux_path;
     if (c.has("file")) {
-        aux_path =
-            ::testing::TempDir() + "golden_aux_" + SafeStem(path) + ".txt";
+        aux_path = dir.File("aux.txt");
         std::ofstream aux(aux_path);
         for (const std::string& l : c.body("file")) aux << l << '\n';
     }
@@ -217,9 +207,6 @@ void RunGolden(const std::string& path) {
     CliApplication app(cin_stream, out, err);
     ArgvBuilder argv(std::move(args));
     const int exit_code = app.Run(argv.argc(), argv.argv());
-
-    if (is_file) std::remove(db_path.c_str());
-    if (!aux_path.empty()) std::remove(aux_path.c_str());
 
     const int want_exit = std::stoi(c.line("exit", "0"));
     EXPECT_EQ(exit_code, want_exit) << "stderr was:\n" << err.str();

@@ -3,7 +3,10 @@
 #include <gtest/gtest.h>
 #include <sqlite3.h>
 
+#include <string>
 #include <utility>
+
+#include "scoped_temp_dir.h"
 
 namespace sqlite_manager {
 namespace {
@@ -238,8 +241,8 @@ TEST(ConnectionTest, InTransactionTracksBeginAndCommit) {
 // ---------- File-based database ----------
 
 TEST(ConnectionTest, CreatesAndReopensFileDatabase) {
-    const std::string path = ::testing::TempDir() + "conn_test.sqlite";
-    std::remove(path.c_str());
+    const sqlite_manager_test::ScopedTempDir dir;
+    const std::string path = dir.File("test.sqlite");
 
     {
         Connection conn;
@@ -254,13 +257,11 @@ TEST(ConnectionTest, CreatesAndReopensFileDatabase) {
     ASSERT_TRUE(conn.Open(path).ok());
     // Table must persist; inserting again proves the schema survived.
     EXPECT_TRUE(conn.Execute("INSERT INTO t VALUES (43)").ok());
-
-    std::remove(path.c_str());
 }
 
 TEST(ConnectionTest, ReadOnlyModeRejectsWrites) {
-    const std::string path = ::testing::TempDir() + "ro_test.sqlite";
-    std::remove(path.c_str());
+    const sqlite_manager_test::ScopedTempDir dir;
+    const std::string path = dir.File("test.sqlite");
 
     {
         Connection rw;
@@ -274,13 +275,11 @@ TEST(ConnectionTest, ReadOnlyModeRejectsWrites) {
     const Status s = ro.Execute("INSERT INTO t VALUES (1)");
     ASSERT_FALSE(s.ok());
     EXPECT_EQ(s.error().code, ErrorCode::kReadOnly);
-
-    std::remove(path.c_str());
 }
 
 TEST(ConnectionTest, ReadOnlyModeFailsOnMissingFile) {
-    const std::string path = ::testing::TempDir() + "no_such_file_98765.sqlite";
-    std::remove(path.c_str());
+    const sqlite_manager_test::ScopedTempDir dir;
+    const std::string path = dir.File("missing.sqlite");
 
     Connection conn;
     const Status s = conn.Open(path, Connection::OpenMode::kReadOnly);

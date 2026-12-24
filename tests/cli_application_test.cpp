@@ -2,11 +2,12 @@
 
 #include <gtest/gtest.h>
 
-#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include "scoped_temp_dir.h"
 
 namespace sqlite_manager_cli {
 namespace {
@@ -204,13 +205,8 @@ TEST(CliApplicationTest, UnknownFormatFails) {
 
 class CliApplicationFileTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        path_ = ::testing::TempDir() + "cli_app_test.sqlite";
-        std::remove(path_.c_str());
-    }
-    void TearDown() override { std::remove(path_.c_str()); }
-
-    std::string path_;
+    const sqlite_manager_test::ScopedTempDir dir_;
+    const std::string path_ = dir_.File("app.sqlite");
 };
 
 TEST_F(CliApplicationFileTest, DataPersistsBetweenRuns) {
@@ -345,7 +341,8 @@ TEST(CliApplicationReplTest, SchemaUnknownTableReports) {
 }
 
 TEST(CliApplicationReplTest, ReadExecutesStatementsFromFile) {
-    const std::string path = ::testing::TempDir() + "repl_read_test.sql";
+    const sqlite_manager_test::ScopedTempDir dir;
+    const std::string path = dir.File("script.sql");
     {
         std::ofstream f(path);
         f << "CREATE TABLE t (x);\nINSERT INTO t VALUES (7);\n"
@@ -353,7 +350,6 @@ TEST(CliApplicationReplTest, ReadExecutesStatementsFromFile) {
     }
     const RunResult r =
         RunApp({"--batch", ":memory:"}, ".read " + path + "\n.quit\n");
-    std::remove(path.c_str());
     EXPECT_EQ(r.exit_code, 0);
     EXPECT_NE(r.out.find("| 7 |"), std::string::npos);  // SELECT result shown
 }
