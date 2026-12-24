@@ -42,7 +42,8 @@ jobs:
         run: cmake --build ${{ matrix.dir }}
 
       - name: Test
-        run: ctest --test-dir ${{ matrix.dir }} --output-on-failure
+        # In parallel, so tests that share a file or other state fail here.
+        run: ctest --test-dir ${{ matrix.dir }} --output-on-failure -j 8
 
       - name: Package (.deb)
         if: matrix.preset == 'linux-release'
